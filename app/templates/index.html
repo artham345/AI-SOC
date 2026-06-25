@@ -1,0 +1,2937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-SOC Command Center</title>
+    
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons for premium UI look -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- marked.js for markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <!-- Chart.js for real-time visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* CSS variables for consistent, premium styling */
+        :root {
+            --bg-color: #090d16;
+            --sidebar-bg: rgba(13, 20, 38, 0.95);
+            --card-bg: rgba(22, 33, 62, 0.5);
+            --card-border: rgba(255, 255, 255, 0.06);
+            --glow-blue: rgba(58, 134, 255, 0.4);
+            --glow-pink: rgba(255, 0, 110, 0.4);
+            --glow-green: rgba(6, 214, 160, 0.4);
+            
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            
+            --color-primary: #3a86ff;
+            --color-secondary: #8338ec;
+            --color-pink: #ff006e;
+            --color-amber: #ffbe0b;
+            --color-green: #06d6a0;
+            --color-cyan: #06b6d4;
+            
+            --font-ui: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Reset and Base Styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-ui);
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(131, 56, 236, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(58, 134, 255, 0.08) 0%, transparent 40%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Glassmorphic Utilities */
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            transition: var(--transition-smooth);
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        /* Sidebar Navigation */
+        #sidebar {
+            width: 260px;
+            height: 100vh;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--card-border);
+            position: fixed;
+            left: 0;
+            top: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            z-index: 100;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 2.5rem;
+            padding-left: 0.5rem;
+        }
+
+        .brand-logo {
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px var(--glow-blue);
+        }
+
+        .brand-name {
+            font-weight: 800;
+            font-size: 1.25rem;
+            letter-spacing: 0.5px;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-item.active {
+            border-left: 4px solid var(--color-primary);
+            padding-left: calc(1rem - 4px);
+            background: rgba(58, 134, 255, 0.08);
+            box-shadow: inset 0 0 10px rgba(58, 134, 255, 0.05);
+        }
+
+        .nav-item i {
+            width: 18px;
+            height: 18px;
+        }
+
+        .connection-status {
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--color-green);
+            box-shadow: 0 0 8px var(--glow-green);
+        }
+
+        .status-indicator.offline {
+            background: var(--color-pink);
+            box-shadow: 0 0 8px var(--glow-pink);
+        }
+
+        /* Main Content Container */
+        #main-content {
+            margin-left: 260px;
+            flex-grow: 1;
+            padding: 2rem;
+            max-width: 1600px;
+            width: calc(100% - 260px);
+        }
+
+        header {
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title h1 {
+            font-size: 1.75rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+        }
+
+        .header-title p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Overview KPI Cards */
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .kpi-details h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+        }
+
+        .kpi-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .kpi-card.critical .kpi-icon {
+            color: var(--color-pink);
+            background: rgba(255, 0, 110, 0.1);
+        }
+
+        .kpi-card.coverage .kpi-icon {
+            color: var(--color-cyan);
+            background: rgba(6, 182, 212, 0.1);
+        }
+
+        .kpi-card.active-rules .kpi-icon {
+            color: var(--color-amber);
+            background: rgba(255, 190, 11, 0.1);
+        }
+
+        .kpi-card.system .kpi-icon {
+            color: var(--color-green);
+            background: rgba(6, 214, 160, 0.1);
+        }
+
+        /* Analytics Chart Container */
+        .analytics-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            padding: 1.5rem;
+            min-height: 350px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        /* Main Workspace Split Section */
+        .workspace-split {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 1.5rem;
+            height: 750px;
+            margin-bottom: 2rem;
+        }
+
+        /* Left side: Alert Queue */
+        .alert-queue-card {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .alert-queue-header {
+            padding: 1.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .queue-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .search-filter-box {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .search-input {
+            flex-grow: 1;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            color: var(--text-primary);
+            font-family: var(--font-ui);
+            font-size: 0.85rem;
+            outline: none;
+            transition: var(--transition-smooth);
+        }
+
+        .search-input:focus {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 10px rgba(58, 134, 255, 0.2);
+        }
+
+        .filter-select {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 0.5rem;
+            color: var(--text-secondary);
+            font-family: var(--font-ui);
+            font-size: 0.85rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .alert-list {
+            overflow-y: auto;
+            flex-grow: 1;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .alert-card {
+            padding: 1rem;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: var(--transition-smooth);
+        }
+
+        .alert-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 4px;
+        }
+
+        .alert-card.severity-critical::before, .alert-card.severity-high::before {
+            background: var(--color-pink);
+        }
+        .alert-card.severity-medium::before {
+            background: var(--color-amber);
+        }
+        .alert-card.severity-low::before {
+            background: var(--color-green);
+        }
+
+        .alert-card:hover, .alert-card.active {
+            background: rgba(255, 255, 255, 0.06);
+            transform: translateX(4px);
+        }
+
+        .alert-card.active {
+            border-color: rgba(58, 134, 255, 0.3);
+            box-shadow: 0 0 15px rgba(58, 134, 255, 0.1);
+        }
+
+        .alert-card-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .alert-card-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .alert-card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 0.75rem;
+        }
+
+        .badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.15rem 0.4rem;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .badge-critical, .badge-high {
+            background: rgba(255, 0, 110, 0.12);
+            color: var(--color-pink);
+            border: 1px solid rgba(255, 0, 110, 0.2);
+        }
+        .badge-medium {
+            background: rgba(255, 190, 11, 0.12);
+            color: var(--color-amber);
+            border: 1px solid rgba(255, 190, 11, 0.2);
+        }
+        .badge-low {
+            background: rgba(6, 214, 160, 0.12);
+            color: var(--color-green);
+            border: 1px solid rgba(6, 214, 160, 0.2);
+        }
+
+        .badge-status {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+        }
+        .badge-status.open {
+            color: var(--color-cyan);
+            background: rgba(6, 182, 212, 0.1);
+        }
+        .badge-status.investigating {
+            color: var(--color-amber);
+            background: rgba(255, 190, 11, 0.1);
+        }
+        .badge-status.resolved {
+            color: var(--color-green);
+            background: rgba(6, 214, 160, 0.1);
+        }
+
+        .alert-card-score {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        /* Right side: Workspace Details */
+        .workspace-detail-card {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+            padding: 1.5rem;
+        }
+
+        .empty-workspace-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            gap: 1rem;
+        }
+
+        .empty-workspace-state i {
+            width: 48px;
+            height: 48px;
+            opacity: 0.5;
+        }
+
+        .workspace-content {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .workspace-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .workspace-header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.75rem;
+        }
+
+        .workspace-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .workspace-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+            background: rgba(0,0,0,0.15);
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+
+        .meta-item span {
+            display: block;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            margin-bottom: 0.15rem;
+            text-transform: uppercase;
+        }
+
+        .meta-item strong {
+            color: var(--text-primary);
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 0.75rem;
+            margin: 1.5rem 0;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0.65rem 1.25rem;
+            font-family: var(--font-ui);
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: var(--transition-smooth);
+            box-shadow: 0 4px 15px rgba(58, 134, 255, 0.2);
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(58, 134, 255, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-secondary);
+            box-shadow: none;
+        }
+
+        .btn-outline:hover:not(:disabled) {
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.2);
+            color: var(--text-primary);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--color-pink), #c90057);
+            box-shadow: 0 4px 15px rgba(255, 0, 110, 0.2);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            box-shadow: 0 6px 20px rgba(255, 0, 110, 0.4);
+        }
+
+        /* Detail Panels (LLM analysis, Playbook, Timeline) */
+        .workspace-section {
+            margin-bottom: 1.5rem;
+            padding: 1.25rem;
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 10px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-bottom: 0.5rem;
+        }
+
+        .section-header i {
+            color: var(--color-cyan);
+            width: 18px;
+            height: 18px;
+        }
+
+        .section-header.triage i {
+            color: var(--color-pink);
+        }
+
+        .section-header.timeline i {
+            color: var(--color-amber);
+        }
+
+        .markdown-body {
+            font-size: 0.92rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .markdown-body h3 {
+            color: var(--text-primary);
+            margin: 1rem 0 0.5rem 0;
+            font-size: 1.1rem;
+        }
+
+        .markdown-body ul, .markdown-body ol {
+            padding-left: 1.25rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .markdown-body li {
+            margin-bottom: 0.25rem;
+        }
+
+        .markdown-body code {
+            font-family: var(--font-code);
+            background: rgba(0,0,0,0.3);
+            padding: 0.1rem 0.3rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: var(--color-cyan);
+        }
+
+        .markdown-body blockquote {
+            border-left: 4px solid var(--color-primary);
+            padding-left: 0.75rem;
+            margin: 0.75rem 0;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .scanning-anim {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            gap: 1rem;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.05);
+            border-top: 4px solid var(--color-primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* MITRE ATT&CK Matrix Page */
+        .mitre-page-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .mitre-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+        }
+
+        .mitre-matrix-scroll-wrapper {
+            overflow-x: auto;
+            padding-bottom: 1rem;
+        }
+
+        .mitre-matrix-table {
+            display: grid;
+            grid-template-columns: repeat(12, 180px);
+            gap: 0.75rem;
+            min-width: 2200px;
+        }
+
+        .tactic-column {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            background: rgba(0, 0, 0, 0.15);
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .tactic-column-header {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-primary);
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            margin-bottom: 0.25rem;
+            text-align: center;
+        }
+
+        .technique-box {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.04);
+            border-radius: 6px;
+            padding: 0.6rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            position: relative;
+        }
+
+        .technique-box:hover {
+            background: rgba(255,255,255,0.06);
+            border-color: rgba(255,255,255,0.12);
+        }
+
+        .technique-box.has-rule {
+            border-color: rgba(6, 214, 160, 0.3);
+            background: rgba(6, 214, 160, 0.03);
+        }
+
+        .technique-box.has-alert {
+            border-color: rgba(255, 0, 110, 0.4);
+            background: rgba(255, 0, 110, 0.06);
+            box-shadow: 0 0 10px rgba(255, 0, 110, 0.1);
+            animation: pulse-border 2.5s infinite alternate;
+        }
+
+        @keyframes pulse-border {
+            0% { border-color: rgba(255, 0, 110, 0.3); }
+            100% { border-color: rgba(255, 0, 110, 0.8); }
+        }
+
+        .tech-id {
+            font-family: var(--font-code);
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.15rem;
+            font-size: 0.7rem;
+        }
+
+        .technique-box.has-rule .tech-id {
+            color: var(--color-green);
+        }
+        .technique-box.has-alert .tech-id {
+            color: var(--color-pink);
+        }
+
+        .tech-name {
+            font-weight: 500;
+            color: var(--text-secondary);
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .technique-box:hover .tech-name {
+            color: var(--text-primary);
+        }
+
+        /* ML Models Page */
+        .ml-models-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .model-card {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .model-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .model-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .model-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding: 0.75rem 0;
+        }
+
+        .model-meta-row {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .model-meta-row span {
+            color: var(--text-muted);
+        }
+
+        .model-metrics {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .metric-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .metric-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .metric-progress-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            font-size: 0.8rem;
+        }
+
+        .metric-label {
+            width: 100px;
+            text-transform: capitalize;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar-wrapper {
+            flex-grow: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--color-primary);
+            border-radius: 3px;
+        }
+
+        .metric-value-num {
+            font-family: var(--font-code);
+            font-weight: 600;
+            width: 45px;
+            text-align: right;
+        }
+
+        /* Overlay loader for retraining */
+        .overlay-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(9, 13, 22, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition-smooth);
+        }
+
+        .overlay-loader.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .overlay-loader h2 {
+            font-weight: 800;
+            font-size: 1.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .overlay-loader p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            max-width: 450px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        /* Page Display toggling */
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active-page {
+            display: block;
+            animation: fade-in 0.4s ease-out;
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive Layouts */
+        @media(max-width: 1200px) {
+            .workspace-split {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            .alert-queue-card {
+                height: 400px;
+            }
+            .analytics-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Log Ingestion Portal Form Styles */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            margin-bottom: 0.9rem;
+            flex-grow: 1;
+        }
+        .form-row {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 0.2rem;
+            flex-wrap: wrap;
+        }
+        .form-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .form-control {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 0.65rem 0.85rem;
+            color: var(--text-primary);
+            font-family: var(--font-ui);
+            font-size: 0.9rem;
+            outline: none;
+            transition: var(--transition-smooth);
+            width: 100%;
+        }
+        .form-control:focus {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 10px rgba(58, 134, 255, 0.2);
+        }
+        .ingest-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            padding-bottom: 0.5rem;
+        }
+        .ingest-tab {
+            padding: 0.5rem 1rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: var(--transition-smooth);
+        }
+        .ingest-tab:hover {
+            color: var(--text-primary);
+        }
+        .ingest-tab.active {
+            color: var(--color-primary);
+            border-color: var(--color-primary);
+        }
+        .eval-results-card {
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            display: none;
+            animation: fade-in 0.4s ease-out;
+        }
+        .eval-verdict {
+            font-size: 1.3rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            border-radius: 6px;
+        }
+        .eval-verdict.threat {
+            color: var(--color-pink);
+            background: rgba(255, 0, 110, 0.08);
+            border: 1px solid rgba(255, 0, 110, 0.15);
+        }
+        .eval-verdict.benign {
+            color: var(--color-green);
+            background: rgba(6, 214, 160, 0.08);
+            border: 1px solid rgba(6, 214, 160, 0.15);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar">
+        <div class="brand-container">
+            <div class="brand-logo">
+                <i data-lucide="shield-alert" style="color: white; width: 22px; height: 22px;"></i>
+            </div>
+            <div class="brand-name">AI-SOC Analyst</div>
+        </div>
+
+        <ul class="nav-list">
+            <li>
+                <a class="nav-item active" onclick="switchPage('overview', this)">
+                    <i data-lucide="layout-dashboard"></i>
+                    Overview
+                </a>
+            </li>
+            <li>
+                <a class="nav-item" onclick="switchPage('alerts', this)">
+                    <i data-lucide="alert-octagon"></i>
+                    Alert Triage
+                </a>
+            </li>
+            <li>
+                <a class="nav-item" onclick="switchPage('mitre', this)">
+                    <i data-lucide="grid"></i>
+                    MITRE Matrix
+                </a>
+            </li>
+            <li>
+                <a class="nav-item" onclick="switchPage('ml', this)">
+                    <i data-lucide="cpu"></i>
+                    ML Detection
+                </a>
+            </li>
+            <li>
+                <a class="nav-item" onclick="switchPage('ingestion', this)">
+                    <i data-lucide="plus-circle"></i>
+                    Ingest Logs
+                </a>
+            </li>
+        </ul>
+
+        <div class="connection-status">
+            <div class="status-indicator" id="conn-indicator"></div>
+            <span id="conn-text">API Online</span>
+        </div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main id="main-content">
+        
+        <!-- PAGE 1: OVERVIEW -->
+        <section id="page-overview" class="page-section active-page">
+            <header>
+                <div class="header-title">
+                    <h1>Security Operations Dashboard</h1>
+                    <p>Real-time machine learning detection pipeline and threat analytics</p>
+                </div>
+            </header>
+
+            <!-- KPI Row -->
+            <div class="kpi-container">
+                <div class="kpi-card glass-panel critical">
+                    <div class="kpi-details">
+                        <h3>Critical Alerts</h3>
+                        <div class="kpi-value" id="kpi-critical">0</div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i data-lucide="alert-triangle"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card glass-panel coverage">
+                    <div class="kpi-details">
+                        <h3>MITRE Coverage</h3>
+                        <div class="kpi-value" id="kpi-coverage">0%</div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i data-lucide="target"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card glass-panel active-rules">
+                    <div class="kpi-details">
+                        <h3>Active Rules</h3>
+                        <div class="kpi-value" id="kpi-rules">0</div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i data-lucide="file-code"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card glass-panel system">
+                    <div class="kpi-details">
+                        <h3>Risk Level Index</h3>
+                        <div class="kpi-value" id="kpi-risk">0</div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i data-lucide="gauge"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts and Analytics Grid -->
+            <div class="analytics-container">
+                <div class="chart-card glass-panel">
+                    <div class="chart-header">
+                        <span class="chart-title">Alert Activity Timeline</span>
+                    </div>
+                    <canvas id="alertTimelineChart" style="width: 100%; height: 280px;"></canvas>
+                </div>
+
+                <div class="chart-card glass-panel">
+                    <div class="chart-header">
+                        <span class="chart-title">Alert Severity / Log Source Distribution</span>
+                    </div>
+                    <canvas id="alertDistributionChart" style="width: 100%; height: 280px;"></canvas>
+                </div>
+            </div>
+
+            <!-- Recent High Risk Alerts Section -->
+            <div class="glass-panel" style="padding: 1.5rem;">
+                <div class="chart-header">
+                    <span class="chart-title">High-Risk Active Security Alerts</span>
+                    <button class="btn btn-outline btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="switchPage('alerts')">Go to Triage Queue</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;" id="recent-alerts-table">
+                        <thead>
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.08); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+                                <th style="padding: 0.75rem 1rem;">ID</th>
+                                <th style="padding: 0.75rem 1rem;">Title</th>
+                                <th style="padding: 0.75rem 1rem;">Log Source</th>
+                                <th style="padding: 0.75rem 1rem;">Severity</th>
+                                <th style="padding: 0.75rem 1rem;">Risk Score</th>
+                                <th style="padding: 0.75rem 1rem;">Status</th>
+                                <th style="padding: 0.75rem 1rem;">Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Seeded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 2: ALERTS TRIAGE -->
+        <section id="page-alerts" class="page-section">
+            <header>
+                <div class="header-title">
+                    <h1>Alert Triage Workspace</h1>
+                    <p>Correlate network anomalies, run LLM analysis, and investigate SOAR response timelines</p>
+                </div>
+            </header>
+
+            <div class="workspace-split">
+                <!-- Alert Queue (Left side) -->
+                <div class="alert-queue-card glass-panel">
+                    <div class="alert-queue-header">
+                        <div class="queue-title">
+                            <span>Alert Queue</span>
+                            <span style="font-size: 0.8rem; font-weight: 500; opacity: 0.6;" id="alert-count-label">0 Alerts</span>
+                        </div>
+                        <div class="search-filter-box">
+                            <input type="text" class="search-input" id="alert-search" placeholder="Search alerts..." oninput="filterAlerts()">
+                            <select class="filter-select" id="alert-filter-severity" onchange="filterAlerts()">
+                                <option value="">All Severities</option>
+                                <option value="critical">Critical</option>
+                                <option value="high">High</option>
+                                <option value="medium">Medium</option>
+                                <option value="low">Low</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="alert-list" id="alert-list-container">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <!-- Incident Workspace Details (Right side) -->
+                <div class="workspace-detail-card glass-panel" id="workspace-detail">
+                    <div class="empty-workspace-state" id="empty-workspace">
+                        <i data-lucide="shield-check"></i>
+                        <h3>No Alert Selected</h3>
+                        <p>Select an event from the queue on the left to begin deep threat investigation</p>
+                    </div>
+
+                    <div class="workspace-content" id="active-workspace-content" style="display: none;">
+                        <div class="workspace-header">
+                            <div class="workspace-header-top">
+                                <div>
+                                    <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem;">
+                                        <span class="badge" id="ws-badge-severity">High</span>
+                                        <span class="badge badge-status" id="ws-badge-status">Open</span>
+                                        <span style="font-size: 0.8rem; font-family: var(--font-code); opacity: 0.6;" id="ws-alert-id">ALERT-ID: #1</span>
+                                    </div>
+                                    <h2 class="workspace-title" id="ws-title">Suspicious File Download</h2>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div style="font-size: 1.25rem; font-weight: 800;" id="ws-risk-score">85.0</div>
+                                    <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">Risk Score</span>
+                                </div>
+                            </div>
+
+                            <p style="color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.5;" id="ws-desc">
+                                Alert details description.
+                            </p>
+
+                            <div class="workspace-meta">
+                                <div class="meta-item">
+                                    <span>Timestamp</span>
+                                    <strong id="ws-meta-time">2026-06-23T18:45:00</strong>
+                                </div>
+                                <div class="meta-item">
+                                    <span>Log Source</span>
+                                    <strong id="ws-meta-source">host</strong>
+                                </div>
+                                <div class="meta-item">
+                                    <span>MITRE Technique</span>
+                                    <strong id="ws-meta-mitre">T1567</strong>
+                                </div>
+                                <div class="meta-item">
+                                    <span>CVE Mapping</span>
+                                    <strong id="ws-meta-cve">None</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="action-bar">
+                            <button class="btn" id="btn-trigger-triage" onclick="triggerLlmTriage()">
+                                <i data-lucide="sparkles"></i>
+                                Trigger AI Triage
+                            </button>
+                            <button class="btn btn-outline" id="btn-trigger-soar" onclick="triggerSoarInvestigation()">
+                                <i data-lucide="git-branch"></i>
+                                Run Investigation Playbook
+                            </button>
+                            <button class="btn btn-outline btn-danger" style="margin-left: auto;" id="btn-resolve-alert" onclick="resolveAlert()">
+                                <i data-lucide="check-circle"></i>
+                                Resolve Alert
+                            </button>
+                        </div>
+
+                        <!-- Dynamic Loading Display -->
+                        <div class="scanning-anim" id="ws-scanning-loader" style="display: none;">
+                            <div class="spinner"></div>
+                            <span id="ws-loading-text">Analyzing threat indicators...</span>
+                        </div>
+
+                        <!-- LLM AI Triage Panel -->
+                        <div class="workspace-section" id="ws-sec-triage" style="display: none;">
+                            <div class="section-header triage">
+                                <i data-lucide="bot"></i>
+                                <span>LLM Security Analyst Triage Notes</span>
+                                <span class="badge" id="ws-triage-decision" style="margin-left: auto;">True Positive</span>
+                            </div>
+                            <div class="markdown-body" id="ws-triage-summary">
+                                <!-- Triaged Summary Markdown -->
+                            </div>
+                            <div style="margin-top: 1rem; border-top: 1px dashed rgba(255,255,255,0.06); padding-top: 1rem;">
+                                <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase;">Technical Rationale</h4>
+                                <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;" id="ws-triage-rationale"></p>
+                            </div>
+                        </div>
+
+                        <!-- Mitigation Playbook Panel -->
+                        <div class="workspace-section" id="ws-sec-playbook" style="display: none;">
+                            <div class="section-header">
+                                <i data-lucide="scroll"></i>
+                                <span>Recommended Mitigation Playbook</span>
+                            </div>
+                            <div class="markdown-body" id="ws-playbook-content">
+                                <!-- Playbook content -->
+                            </div>
+                        </div>
+
+                        <!-- SOAR Timeline Panel -->
+                        <div class="workspace-section" id="ws-sec-timeline" style="display: none;">
+                            <div class="section-header timeline">
+                                <i data-lucide="activity"></i>
+                                <span>SOAR Chronological Investigation Timeline</span>
+                            </div>
+                            <div class="markdown-body" id="ws-timeline-content">
+                                <!-- Timeline Content Markdown -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 3: MITRE MATRIX -->
+        <section id="page-mitre" class="page-section">
+            <header>
+                <div class="header-title">
+                    <h1>MITRE ATT&CK Matrix & Coverage</h1>
+                    <p>Map detection rules and alerts directly against the Enterprise ATT&CK framework</p>
+                </div>
+            </header>
+
+            <div class="mitre-page-container">
+                <div class="mitre-stats">
+                    <div class="kpi-card glass-panel" style="padding: 1.25rem;">
+                        <div class="kpi-details">
+                            <h3 style="font-size: 0.75rem;">Total Techniques Available</h3>
+                            <div class="kpi-value" id="mitre-total-techs" style="font-size: 1.4rem;">0</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card glass-panel" style="padding: 1.25rem;">
+                        <div class="kpi-details">
+                            <h3 style="font-size: 0.75rem;">Techniques Covered by Rules</h3>
+                            <div class="kpi-value" id="mitre-covered-rules" style="font-size: 1.4rem; color: var(--color-green);">0</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card glass-panel" style="padding: 1.25rem;">
+                        <div class="kpi-details">
+                            <h3 style="font-size: 0.75rem;">Techniques Triggered in Alerts</h3>
+                            <div class="kpi-value" id="mitre-triggered-alerts" style="font-size: 1.4rem; color: var(--color-pink);">0</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card glass-panel" style="padding: 1.25rem;">
+                        <div class="kpi-details">
+                            <h3 style="font-size: 0.75rem;">Coverage Percentage</h3>
+                            <div class="kpi-value" id="mitre-coverage-percentage" style="font-size: 1.4rem; color: var(--color-cyan);">0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mitre-matrix-scroll-wrapper glass-panel" style="padding: 1.5rem;">
+                    <div style="margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+                        <span class="chart-title">Enterprise ATT&CK Matrix View</span>
+                        <div style="display: flex; gap: 1rem; font-size: 0.8rem;">
+                            <div style="display: flex; align-items: center; gap: 0.25rem;">
+                                <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(6, 214, 160, 0.3); background: rgba(6, 214, 160, 0.03);"></span>
+                                <span>Active Sigma Rule</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.25rem;">
+                                <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255, 0, 110, 0.4); background: rgba(255, 0, 110, 0.06);"></span>
+                                <span>Triggered Alert</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mitre-matrix-table" id="mitre-matrix-grid">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 4: ML MODELS -->
+        <section id="page-ml" class="page-section">
+            <header>
+                <div class="header-title">
+                    <h1>ML Detection Engine</h1>
+                    <p>Manage model statuses, view performance parameters, and trigger retraining of classifiers</p>
+                </div>
+            </header>
+
+            <div class="ml-models-container">
+                <div class="glass-panel" style="padding: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.25rem;">Pipeline Training Control</h2>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Trigger complete retraining of the Autoencoder, Isolation Forest, and XGBoost models.</p>
+                    </div>
+                    <button class="btn" onclick="triggerModelRetraining()">
+                        <i data-lucide="refresh-cw"></i>
+                        Retrain Detection Engine
+                    </button>
+                </div>
+
+                <div class="models-grid" id="ml-models-grid">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 5: LOG INGESTION -->
+        <section id="page-ingestion" class="page-section">
+            <header>
+                <div class="header-title">
+                    <h1>Log Ingestion Portal</h1>
+                    <p>Manually ingest raw system events or network flows to evaluate them for real-time threat detection</p>
+                </div>
+            </header>
+
+            <div class="workspace-split" style="grid-template-columns: 1fr 1fr; height: auto;">
+                <!-- Left panel: Form input -->
+                <div class="glass-panel" style="padding: 1.5rem;">
+                    <div class="ingest-tabs">
+                        <div class="ingest-tab active" id="tab-btn-host" onclick="switchIngestTab('host')">Host Activity Log</div>
+                        <div class="ingest-tab" id="tab-btn-network" onclick="switchIngestTab('network')">Network Flow Log</div>
+                        <div class="ingest-tab" id="tab-btn-rawtext" onclick="switchIngestTab('rawtext')">Raw Text Log Console</div>
+                    </div>
+
+                    <!-- Host Ingestion Form -->
+                    <form id="ingest-host-form" onsubmit="submitHostLog(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Employee ID</label>
+                                <input type="text" class="form-control" id="ingest-host-emp" placeholder="e.g. EMP0991" required value="EMP0991">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Device ID</label>
+                                <input type="text" class="form-control" id="ingest-host-dev" placeholder="e.g. PC-1024" required value="PC-1024">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Event Type</label>
+                                <select class="form-control" id="ingest-host-type" onchange="toggleHostFormFields()" required>
+                                    <option value="web">Web Access (eg. Upload)</option>
+                                    <option value="usb">USB Mount</option>
+                                    <option value="logon">Logon Session</option>
+                                    <option value="file">File System Edit</option>
+                                    <option value="email">Email Sent</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Timestamp</label>
+                                <input type="datetime-local" class="form-control" id="ingest-host-time" required>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic fields based on event type -->
+                        <div id="host-web-fields">
+                            <div class="form-group">
+                                <label class="form-label">Web URL</label>
+                                <input type="url" class="form-control" id="ingest-host-url" placeholder="e.g. https://mega.nz/upload/confidential.zip" value="https://mega.nz/upload/confidential.zip">
+                            </div>
+                        </div>
+
+                        <div id="host-usb-fields" style="display: none;">
+                            <div class="form-group">
+                                <label class="form-label">USB Serial Number</label>
+                                <input type="text" class="form-control" id="ingest-host-usb" placeholder="e.g. USB-5893-X" value="USB-5893-X">
+                            </div>
+                        </div>
+
+                        <div id="host-file-fields" style="display: none;">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">File Path</label>
+                                    <input type="text" class="form-control" id="ingest-host-filepath" placeholder="e.g. C:\confidential_project.zip" value="C:\confidential_project.zip">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">File Size (Bytes)</label>
+                                    <input type="number" class="form-control" id="ingest-host-filesize" placeholder="e.g. 52428800" value="52428800">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="host-email-fields" style="display: none;">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">To Email Address</label>
+                                    <input type="email" class="form-control" id="ingest-host-email-to" placeholder="e.g. external@gmail.com" value="external@gmail.com">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Subject</label>
+                                    <input type="text" class="form-control" id="ingest-host-email-subj" placeholder="e.g. Project Code Backup" value="Project Code Backup">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Attachments Description</label>
+                                <input type="text" class="form-control" id="ingest-host-email-attach" placeholder="e.g. source_code.zip" value="source_code.zip">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Additional Detail Parameters (JSON)</label>
+                            <textarea class="form-control" id="ingest-host-details" rows="3" style="font-family: var(--font-code); font-size: 0.8rem;">{"action": "upload", "size_bytes": 52428800}</textarea>
+                        </div>
+
+                        <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">
+                            <i data-lucide="send"></i> Ingest & Evaluate Host Event
+                        </button>
+                    </form>
+
+                    <!-- Network Ingestion Form -->
+                    <form id="ingest-network-form" onsubmit="submitNetworkLog(event)" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Source IP</label>
+                                <input type="text" class="form-control" id="ingest-net-sip" placeholder="e.g. 205.174.165.73" required value="205.174.165.73">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Source Port</label>
+                                <input type="number" class="form-control" id="ingest-net-sport" placeholder="e.g. 50412" required value="50412">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Destination IP</label>
+                                <input type="text" class="form-control" id="ingest-net-dip" placeholder="e.g. 192.168.10.5" required value="192.168.10.5">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Destination Port</label>
+                                <input type="number" class="form-control" id="ingest-net-dport" placeholder="e.g. 80" required value="80">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Protocol</label>
+                                <input type="text" class="form-control" id="ingest-net-proto" placeholder="e.g. TCP" required value="TCP">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Timestamp</label>
+                                <input type="datetime-local" class="form-control" id="ingest-net-time" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Flow Duration (ms)</label>
+                                <input type="number" class="form-control" id="ingest-net-duration" required value="100">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Total Forward Packets</label>
+                                <input type="number" class="form-control" id="ingest-net-fwd-pkts" required value="50">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Flow Bytes/sec</label>
+                                <input type="number" class="form-control" id="ingest-net-bytes-s" required value="32000000">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Flow Packets/sec</label>
+                                <input type="number" class="form-control" id="ingest-net-pkts-s" required value="500000">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">
+                            <i data-lucide="send"></i> Ingest & Evaluate Network Flow
+                        </button>
+                    </form>
+
+                    <!-- Raw Text Ingestion Form -->
+                    <form id="ingest-rawtext-form" onsubmit="submitRawTextLog(event)" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label">Paste Raw Key-Value Log (e.g. key=value)</label>
+                            <textarea class="form-control" id="ingest-rawtext-payload" rows="12" style="font-family: var(--font-code); font-size: 0.85rem;" required placeholder="timestamp=2026-06-24T14:35:01Z&#10;alert_name=&quot;Multiple Failed Logins Followed By Success&quot;&#10;severity=high&#10;src_ip=203.0.113.55&#10;target_user=jdoe&#10;failed_attempts=15&#10;success=true&#10;host=DC01&#10;rule_id=AUTH-001&#10;mitre_technique=T1110">timestamp=2026-06-24T14:35:01Z
+alert_name="Multiple Failed Logins Followed By Success"
+severity=high
+src_ip=203.0.113.55
+target_user=jdoe
+failed_attempts=15
+success=true
+host=DC01
+rule_id=AUTH-001
+mitre_technique=T1110</textarea>
+                        </div>
+                        <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">
+                            <i data-lucide="scan-line"></i> Parse, Ingest & Evaluate Threat
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Right panel: Results -->
+                <div class="workspace-detail-card glass-panel" style="display: flex; flex-direction: column;">
+                    <div class="empty-workspace-state" id="ingest-empty-results">
+                        <i data-lucide="cpu"></i>
+                        <h3>Awaiting Ingestion</h3>
+                        <p>Submit a log using the form on the left to see the machine learning pipeline's threat verdict in real-time.</p>
+                    </div>
+
+                    <!-- Loading state -->
+                    <div class="scanning-anim" id="ingest-loader" style="display: none; justify-content: center; height: 100%;">
+                        <div class="spinner"></div>
+                        <span>Evaluating features across neural classification models...</span>
+                    </div>
+
+                    <!-- Evaluation Results -->
+                    <div class="eval-results-card" id="ingest-results-card">
+                        <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.5rem;">Threat Evaluation Report</h2>
+                        
+                        <div class="eval-verdict threat" id="eval-verdict">
+                            <i data-lucide="alert-octagon"></i>
+                            <span>THREAT DETECTED</span>
+                        </div>
+
+                        <div style="margin: 1.5rem 0;">
+                            <div class="metric-progress-container" style="margin-bottom: 0.5rem;">
+                                <span class="metric-label" style="width: auto; font-weight: 600;">Evaluation Risk Score</span>
+                                <span class="metric-value-num" id="eval-risk-val" style="width: auto;">92.4%</span>
+                            </div>
+                            <div class="progress-bar-wrapper" style="height: 10px;">
+                                <div class="progress-bar-fill" id="eval-risk-bar" style="width: 92.4%; background: var(--color-pink);"></div>
+                            </div>
+                        </div>
+
+                        <div class="workspace-meta" style="margin: 1.5rem 0; background: rgba(0,0,0,0.25);">
+                            <div class="meta-item">
+                                <span>Verdict Verdict</span>
+                                <strong id="eval-meta-verdict">Malicious</strong>
+                            </div>
+                            <div class="meta-item">
+                                <span>Classification</span>
+                                <strong id="eval-meta-class">DDoS</strong>
+                            </div>
+                            <div class="meta-item">
+                                <span>Log ID Stored</span>
+                                <strong id="eval-meta-logid">#120</strong>
+                            </div>
+                            <div class="meta-item">
+                                <span>Alert ID Created</span>
+                                <strong id="eval-meta-alertid">#42</strong>
+                            </div>
+                        </div>
+
+                        <div id="eval-action-btn-container" style="margin-top: 1.5rem;">
+                            <!-- Seeded dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Local Session Ingestion History -->
+                    <div style="margin-top: auto; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 1rem;">
+                        <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem; text-transform: uppercase;">Session Ingestion History</h4>
+                        <div id="ingest-history-list" style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 180px; overflow-y: auto; padding-right: 0.5rem;">
+                            <div style="font-size: 0.8rem; color: var(--text-muted); text-align: center; padding: 1rem 0;">No logs submitted in this session.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Overlay Loader for Retraining -->
+    <div class="overlay-loader" id="global-loader">
+        <div class="spinner" style="width: 50px; height: 50px; border-width: 5px;"></div>
+        <h2 id="loader-title">Retraining Neural Classifiers</h2>
+        <p id="loader-desc">Please wait while the platform queries database archives, performs features scaling, and optimizes PyTorch weights...</p>
+    </div>
+
+    <!-- JavaScript Platform Logic -->
+    <script>
+        // API Base URL
+        const API_BASE = '/api/v1';
+        let alertTimelineChart = null;
+        let alertDistributionChart = null;
+        let allAlerts = [];
+        let selectedAlertId = null;
+        let isPolling = false;
+
+        // Initialize Lucide Icons on Load
+        document.addEventListener("DOMContentLoaded", () => {
+            lucide.createIcons();
+            
+            // Initial Data load
+            checkApiConnection();
+            loadKpis();
+            loadAlerts(true);
+            loadMitreStats();
+            loadModelStatus();
+
+            // Initialize timestamps
+            const nowStr = new Date().toISOString().slice(0, 16);
+            if (document.getElementById('ingest-host-time')) {
+                document.getElementById('ingest-host-time').value = nowStr;
+            }
+            if (document.getElementById('ingest-net-time')) {
+                document.getElementById('ingest-net-time').value = nowStr;
+            }
+            
+            // Poll for alerts every 15 seconds
+            setInterval(() => {
+                loadAlerts(false);
+                loadKpis();
+            }, 15000);
+        });
+
+        // Test connectivity to FastAPI Backend
+        async function checkApiConnection() {
+            try {
+                const response = await fetch('/');
+                const text = await response.text();
+                const connIndicator = document.getElementById('conn-indicator');
+                const connText = document.getElementById('conn-text');
+                
+                if (response.ok) {
+                    connIndicator.className = 'status-indicator';
+                    connText.innerText = 'API Online';
+                } else {
+                    connIndicator.className = 'status-indicator offline';
+                    connText.innerText = 'API Offline';
+                }
+            } catch (e) {
+                const connIndicator = document.getElementById('conn-indicator');
+                const connText = document.getElementById('conn-text');
+                connIndicator.className = 'status-indicator offline';
+                connText.innerText = 'Server Offline';
+            }
+        }
+
+        // Switch active pages in dashboard SPA
+        function switchPage(pageId, navItemElement = null) {
+            // Update nav item active classes
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => item.classList.remove('active'));
+            
+            if (navItemElement) {
+                navItemElement.classList.add('active');
+            } else {
+                // Find matching nav element by href/text
+                navItems.forEach(item => {
+                    if (item.innerText.toLowerCase().includes(pageId.toLowerCase())) {
+                        item.classList.add('active');
+                    }
+                });
+            }
+
+            // Hide/Show sections
+            const sections = document.querySelectorAll('.page-section');
+            sections.forEach(sec => sec.classList.remove('active-page'));
+            
+            const targetSection = document.getElementById(`page-${pageId}`);
+            if (targetSection) {
+                targetSection.classList.add('active-page');
+            }
+
+            // Trigger specific actions when switching to page
+            if (pageId === 'mitre') {
+                loadMitreMatrix();
+            } else if (pageId === 'ml') {
+                loadModelStatus();
+            } else if (pageId === 'overview') {
+                loadKpis();
+            }
+        }
+
+        // Fetch KPIs
+        async function loadKpis() {
+            try {
+                const response = await fetch(`${API_BASE}/alerts`);
+                if (!response.ok) return;
+                const alerts = await response.json();
+                
+                const criticalCount = alerts.filter(a => (a.severity === 'critical' || a.severity === 'high') && a.status !== 'resolved').length;
+                document.getElementById('kpi-critical').innerText = criticalCount;
+                
+                // Set Risk Index based on count of high/critical alerts
+                const activeAlerts = alerts.filter(a => a.status !== 'resolved');
+                let avgRisk = 0;
+                if (activeAlerts.length > 0) {
+                    const sum = activeAlerts.reduce((acc, curr) => acc + (curr.risk_score || 0), 0);
+                    avgRisk = Math.round(sum / activeAlerts.length);
+                }
+                document.getElementById('kpi-risk').innerText = avgRisk;
+                
+                // Load rules count
+                const rulesResponse = await fetch(`${API_BASE}/intel/sigma`);
+                if (rulesResponse.ok) {
+                    const rules = await rulesResponse.json();
+                    document.getElementById('kpi-rules').innerText = rules.length;
+                }
+
+                // Load coverage
+                const covResponse = await fetch(`${API_BASE}/intel/mitre/coverage`);
+                if (covResponse.ok) {
+                    const cov = await covResponse.json();
+                    const percentage = cov.metrics?.overall_coverage_percentage || 0;
+                    document.getElementById('kpi-coverage').innerText = `${percentage}%`;
+                }
+
+                // Compile Charts
+                updateCharts(alerts);
+            } catch (e) {
+                console.error("Failed to load KPIs:", e);
+            }
+        }
+
+        // Render overview charts
+        function updateCharts(alerts) {
+            // Group alerts by date
+            const dateGroups = {};
+            const sourceGroups = { network: 0, host: 0, generic: 0 };
+            const severityGroups = { critical: 0, high: 0, medium: 0, low: 0 };
+
+            alerts.forEach(alert => {
+                const d = new Date(alert.timestamp).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+                dateGroups[d] = (dateGroups[d] || 0) + 1;
+                
+                if (sourceGroups.hasOwnProperty(alert.source_log_type)) {
+                    sourceGroups[alert.source_log_type]++;
+                }
+                
+                if (severityGroups.hasOwnProperty(alert.severity)) {
+                    severityGroups[alert.severity]++;
+                }
+            });
+
+            // Timeline Chart
+            const dates = Object.keys(dateGroups).reverse().slice(-7); // Last 7 days
+            const counts = dates.map(d => dateGroups[d]);
+
+            if (alertTimelineChart) {
+                alertTimelineChart.data.labels = dates.length ? dates : ['No Data'];
+                alertTimelineChart.data.datasets[0].data = counts.length ? counts : [0];
+                alertTimelineChart.update();
+            } else {
+                const ctxTimeline = document.getElementById('alertTimelineChart').getContext('2d');
+                alertTimelineChart = new Chart(ctxTimeline, {
+                    type: 'line',
+                    data: {
+                        labels: dates.length ? dates : ['No Data'],
+                        datasets: [{
+                            label: 'Alerts Triaged',
+                            data: counts.length ? counts : [0],
+                            borderColor: '#3a86ff',
+                            backgroundColor: 'rgba(58, 134, 255, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { 
+                                grid: { color: 'rgba(255,255,255,0.05)' },
+                                ticks: { color: '#94a3b8', stepSize: 1 } 
+                            },
+                            x: { 
+                                grid: { color: 'rgba(255,255,255,0.05)' },
+                                ticks: { color: '#94a3b8' } 
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Distribution Chart
+            if (alertDistributionChart) {
+                alertDistributionChart.data.datasets[0].data = [
+                    sourceGroups.network, 
+                    sourceGroups.host, 
+                    severityGroups.critical + severityGroups.high, 
+                    severityGroups.medium + severityGroups.low
+                ];
+                alertDistributionChart.update();
+            } else {
+                const ctxDistribution = document.getElementById('alertDistributionChart').getContext('2d');
+                alertDistributionChart = new Chart(ctxDistribution, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Network', 'Host', 'Critical/High', 'Medium/Low'],
+                        datasets: [{
+                            data: [
+                                sourceGroups.network, 
+                                sourceGroups.host, 
+                                severityGroups.critical + severityGroups.high, 
+                                severityGroups.medium + severityGroups.low
+                            ],
+                            backgroundColor: ['#3a86ff', '#8338ec', '#ff006e', '#06d6a0'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: { color: '#94a3b8', font: { family: 'Inter' } }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Update Recent Alerts Table in Overview
+            const tableBody = document.querySelector("#recent-alerts-table tbody");
+            tableBody.innerHTML = "";
+            const recentAlerts = alerts.slice(0, 5);
+            
+            if (recentAlerts.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">No alerts logged yet. Ingest network or host logs to trigger detection.</td></tr>`;
+                return;
+            }
+
+            recentAlerts.forEach(a => {
+                const tr = document.createElement('tr');
+                tr.style.borderBottom = '1px solid rgba(255,255,255,0.04)';
+                tr.innerHTML = `
+                    <td style="padding: 0.75rem 1rem; font-family: var(--font-code); color: var(--text-muted);">#${a.id}</td>
+                    <td style="padding: 0.75rem 1rem; font-weight: 600; cursor: pointer; color: var(--color-primary);" onclick="viewAlertInQueue(${a.id})">${a.title}</td>
+                    <td style="padding: 0.75rem 1rem; text-transform: capitalize; color: var(--text-secondary);">${a.source_log_type}</td>
+                    <td style="padding: 0.75rem 1rem;"><span class="badge badge-${a.severity}">${a.severity}</span></td>
+                    <td style="padding: 0.75rem 1rem; font-weight: 700;">${a.risk_score?.toFixed(1) || '0.0'}</td>
+                    <td style="padding: 0.75rem 1rem;"><span class="badge badge-status ${a.status}">${a.status}</span></td>
+                    <td style="padding: 0.75rem 1rem; color: var(--text-muted); font-size: 0.8rem;">${new Date(a.timestamp).toLocaleString()}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // Redirect overview alert click to Triage Queue
+        function viewAlertInQueue(alertId) {
+            switchPage('alerts');
+            selectAlert(alertId);
+        }
+
+        // Fetch alerts for Triage queue
+        async function loadAlerts(shouldSelectFirst = false) {
+            try {
+                const response = await fetch(`${API_BASE}/alerts`);
+                if (!response.ok) return;
+                allAlerts = await response.json();
+                
+                // Update queue label
+                document.getElementById('alert-count-label').innerText = `${allAlerts.length} Alerts`;
+                
+                renderAlertList();
+
+                if (shouldSelectFirst && allAlerts.length > 0 && selectedAlertId === null) {
+                    selectAlert(allAlerts[0].id);
+                } else if (selectedAlertId !== null) {
+                    // Update active alert workspace details if polled content has edits
+                    const updatedAlert = allAlerts.find(a => a.id === selectedAlertId);
+                    if (updatedAlert) {
+                        renderAlertWorkspace(updatedAlert);
+                    }
+                }
+            } catch (e) {
+                console.error("Failed to load alerts list:", e);
+            }
+        }
+
+        // Render the list of alerts in queue
+        function renderAlertList() {
+            const container = document.getElementById('alert-list-container');
+            container.innerHTML = "";
+            
+            const searchVal = document.getElementById('alert-search').value.toLowerCase();
+            const severityFilter = document.getElementById('alert-filter-severity').value;
+            
+            const filtered = allAlerts.filter(a => {
+                const matchesSearch = a.title.toLowerCase().includes(searchVal) || 
+                                     a.description.toLowerCase().includes(searchVal) ||
+                                     a.source_log_type.toLowerCase().includes(searchVal);
+                const matchesSeverity = severityFilter === "" || a.severity.toLowerCase() === severityFilter.toLowerCase();
+                return matchesSearch && matchesSeverity;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 2rem;">No alerts matched filters</div>`;
+                return;
+            }
+
+            filtered.forEach(a => {
+                const card = document.createElement('div');
+                card.className = `alert-card severity-${a.severity} ${selectedAlertId === a.id ? 'active' : ''}`;
+                card.onclick = () => selectAlert(a.id);
+                card.innerHTML = `
+                    <div class="alert-card-meta">
+                        <span>#${a.id} • ${a.source_log_type.toUpperCase()}</span>
+                        <span>${new Date(a.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                    </div>
+                    <div class="alert-card-title">${a.title}</div>
+                    <div class="alert-card-footer">
+                        <span class="badge badge-${a.severity}">${a.severity}</span>
+                        <span class="badge badge-status ${a.status}">${a.status}</span>
+                        <span class="alert-card-score">${a.risk_score?.toFixed(1) || '0.0'}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterAlerts() {
+            renderAlertList();
+        }
+
+        // Select an alert and fetch its full database state
+        async function selectAlert(alertId) {
+            selectedAlertId = alertId;
+            
+            // Mark active element in list
+            const cards = document.querySelectorAll('.alert-card');
+            cards.forEach(c => c.classList.remove('active'));
+            
+            renderAlertList(); // Rerender to apply active class properly
+            
+            document.getElementById('empty-workspace').style.display = 'none';
+            document.getElementById('active-workspace-content').style.display = 'block';
+
+            // Get live alert details
+            try {
+                const res = await fetch(`${API_BASE}/alerts/${alertId}`);
+                if (!res.ok) return;
+                const alert = await res.json();
+                renderAlertWorkspace(alert);
+            } catch (e) {
+                console.error("Failed to fetch alert details:", e);
+            }
+        }
+
+        // Render workspace details
+        function renderAlertWorkspace(alert) {
+            document.getElementById('ws-alert-id').innerText = `ALERT-ID: #${alert.id}`;
+            document.getElementById('ws-title').innerText = alert.title;
+            document.getElementById('ws-desc').innerText = alert.description || "No description provided.";
+            document.getElementById('ws-risk-score').innerText = alert.risk_score?.toFixed(1) || '0.0';
+            
+            const severityBadge = document.getElementById('ws-badge-severity');
+            severityBadge.className = `badge badge-${alert.severity}`;
+            severityBadge.innerText = alert.severity;
+
+            const statusBadge = document.getElementById('ws-badge-status');
+            statusBadge.className = `badge badge-status ${alert.status}`;
+            statusBadge.innerText = alert.status;
+
+            document.getElementById('ws-meta-time').innerText = new Date(alert.timestamp).toLocaleString();
+            document.getElementById('ws-meta-source').innerText = alert.source_log_type;
+            document.getElementById('ws-meta-mitre').innerText = alert.mitre_technique_id || "None";
+            document.getElementById('ws-meta-cve').innerText = alert.cve_id || "None";
+
+            // Control Action buttons
+            const triageBtn = document.getElementById('btn-trigger-triage');
+            const soarBtn = document.getElementById('btn-trigger-soar');
+            const resolveBtn = document.getElementById('btn-resolve-alert');
+
+            if (alert.status === 'resolved') {
+                resolveBtn.disabled = true;
+                resolveBtn.innerText = 'Alert Resolved';
+            } else {
+                resolveBtn.disabled = false;
+                resolveBtn.innerHTML = '<i data-lucide="check-circle"></i> Resolve Alert';
+            }
+
+            // LLM Section
+            const triageSec = document.getElementById('ws-sec-triage');
+            const playbookSec = document.getElementById('ws-sec-playbook');
+            const enrich = alert.enrichment_data || {};
+            
+            if (enrich.llm_analysis) {
+                triageSec.style.display = 'block';
+                document.getElementById('ws-triage-summary').innerHTML = marked.parse(enrich.llm_analysis.summary || "");
+                document.getElementById('ws-triage-rationale').innerText = enrich.llm_analysis.rationale || "";
+                
+                const decisionBadge = document.getElementById('ws-triage-decision');
+                const decision = enrich.llm_analysis.triage_decision || "True Positive";
+                decisionBadge.innerText = decision;
+                if (decision.toLowerCase().includes('false')) {
+                    decisionBadge.className = 'badge badge-low';
+                } else {
+                    decisionBadge.className = 'badge badge-critical';
+                }
+                
+                triageBtn.innerText = 'Re-Run AI Triage';
+            } else {
+                triageSec.style.display = 'none';
+                triageBtn.innerHTML = '<i data-lucide="sparkles"></i> Trigger AI Triage';
+            }
+
+            // Playbook Section
+            if (alert.response_recommendation) {
+                playbookSec.style.display = 'block';
+                document.getElementById('ws-playbook-content').innerHTML = marked.parse(alert.response_recommendation);
+            } else {
+                playbookSec.style.display = 'none';
+            }
+
+            // Timeline Section
+            const timelineSec = document.getElementById('ws-sec-timeline');
+            if (enrich.investigation_report) {
+                timelineSec.style.display = 'block';
+                document.getElementById('ws-timeline-content').innerHTML = marked.parse(enrich.investigation_report);
+                soarBtn.innerText = 'Re-Compile Timeline';
+            } else {
+                timelineSec.style.display = 'none';
+                soarBtn.innerHTML = '<i data-lucide="git-branch"></i> Run Investigation Playbook';
+            }
+
+            lucide.createIcons();
+        }
+
+        // Trigger Gemini LLM Triage
+        async function triggerLlmTriage() {
+            if (selectedAlertId === null) return;
+            
+            const loader = document.getElementById('ws-scanning-loader');
+            const text = document.getElementById('ws-loading-text');
+            const triageBtn = document.getElementById('btn-trigger-triage');
+            const soarBtn = document.getElementById('btn-trigger-soar');
+            
+            loader.style.display = 'flex';
+            text.innerText = 'Calling Gemini Analyst API (correlating RAG rules & KEV intel)...';
+            triageBtn.disabled = true;
+            soarBtn.disabled = true;
+
+            try {
+                const response = await fetch(`${API_BASE}/alerts/${selectedAlertId}/analyze`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    const alert = await response.json();
+                    renderAlertWorkspace(alert);
+                    // Reload alerts list to update status badges
+                    loadAlerts(false);
+                } else {
+                    alert('LLM Triage failed. Check server logs or configure GEMINI_API_KEY.');
+                }
+            } catch (e) {
+                alert('Connection to LLM Analyst endpoint failed.');
+            } finally {
+                loader.style.display = 'none';
+                triageBtn.disabled = false;
+                soarBtn.disabled = false;
+            }
+        }
+
+        // Trigger SOAR timeline investigation
+        async function triggerSoarInvestigation() {
+            if (selectedAlertId === null) return;
+
+            const loader = document.getElementById('ws-scanning-loader');
+            const text = document.getElementById('ws-loading-text');
+            const triageBtn = document.getElementById('btn-trigger-triage');
+            const soarBtn = document.getElementById('btn-trigger-soar');
+
+            loader.style.display = 'flex';
+            text.innerText = 'Scanning SQLite DB for host logs & network flows in surrounding time-windows...';
+            triageBtn.disabled = true;
+            soarBtn.disabled = true;
+
+            try {
+                const response = await fetch(`${API_BASE}/alerts/${selectedAlertId}/investigate`, {
+                    method: 'POST'
+                });
+
+                if (response.ok) {
+                    // Fetch updated alert
+                    const resAlert = await fetch(`${API_BASE}/alerts/${selectedAlertId}`);
+                    const alert = await resAlert.json();
+                    renderAlertWorkspace(alert);
+                } else {
+                    alert('SOAR timeline investigation failed.');
+                }
+            } catch (e) {
+                alert('Connection to SOAR investigation endpoint failed.');
+            } finally {
+                loader.style.display = 'none';
+                triageBtn.disabled = false;
+                soarBtn.disabled = false;
+            }
+        }
+
+        // Resolve Alert
+        async function resolveAlert() {
+            if (selectedAlertId === null) return;
+            if (!confirm('Resolve this alert and log analyst audit complete?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/alerts/${selectedAlertId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: 'resolved' })
+                });
+
+                if (response.ok) {
+                    loadAlerts(false);
+                    // Refetch details
+                    const alert = await response.json();
+                    renderAlertWorkspace(alert);
+                } else {
+                    alert('Failed to resolve alert.');
+                }
+            } catch (e) {
+                alert('Connection failed.');
+            }
+        }
+
+        // Fetch MITRE Stats (Coverage %)
+        async function loadMitreStats() {
+            try {
+                const response = await fetch(`${API_BASE}/intel/mitre/coverage`);
+                if (!response.ok) return;
+                const cov = await response.json();
+
+                document.getElementById('mitre-total-techs').innerText = cov.metrics?.total_mitre_techniques || 0;
+                document.getElementById('mitre-covered-rules').innerText = cov.metrics?.techniques_covered_by_rules || 0;
+                document.getElementById('mitre-triggered-alerts').innerText = cov.metrics?.techniques_triggered_in_alerts || 0;
+                document.getElementById('mitre-coverage-percentage').innerText = `${cov.metrics?.overall_coverage_percentage || 0}%`;
+            } catch (e) {
+                console.error("Failed to load MITRE statistics:", e);
+            }
+        }
+
+        // Fetch & render MITRE Matrix
+        async function loadMitreMatrix() {
+            const grid = document.getElementById('mitre-matrix-grid');
+            grid.innerHTML = `<div style="grid-column: span 12; text-align: center; padding: 3rem; color: var(--text-muted);">
+                <div class="spinner" style="margin: 0 auto 1rem auto;"></div> Loading MITRE ATT&CK Matrix mapping...
+            </div>`;
+
+            try {
+                const response = await fetch(`${API_BASE}/intel/mitre/matrix`);
+                if (!response.ok) return;
+                const matrix = await response.json();
+                
+                grid.innerHTML = "";
+
+                // Tactics columns standard order
+                const tactics = [
+                    "Initial Access", "Execution", "Persistence", "Privilege Escalation",
+                    "Defense Evasion", "Credential Access", "Discovery", "Lateral Movement",
+                    "Collection", "Command and Control", "Exfiltration", "Impact"
+                ];
+
+                tactics.forEach(tacticName => {
+                    const col = document.createElement('div');
+                    col.className = 'tactic-column';
+                    
+                    const header = document.createElement('div');
+                    header.className = 'tactic-column-header';
+                    header.innerText = tacticName;
+                    col.appendChild(header);
+
+                    const techniques = matrix[tacticName] || [];
+                    if (techniques.length === 0) {
+                        const empty = document.createElement('div');
+                        empty.style.color = 'var(--text-muted)';
+                        empty.style.textAlign = 'center';
+                        empty.style.padding = '1rem 0';
+                        empty.style.fontSize = '0.75rem';
+                        empty.innerText = 'No techniques mapped';
+                        col.appendChild(empty);
+                    } else {
+                        techniques.forEach(tech => {
+                            const box = document.createElement('div');
+                            box.className = `technique-box ${tech.has_rule ? 'has-rule' : ''} ${tech.has_alert ? 'has-alert' : ''}`;
+                            
+                            // Tooltip info on click
+                            box.title = `Description: ${tech.description}\nSigma Rules: ${tech.rules_list?.join(', ') || 'None'}\nAlerts Count: ${tech.alerts_count}`;
+                            
+                            box.innerHTML = `
+                                <div class="tech-id">${tech.technique_id}</div>
+                                <div class="tech-name">${tech.name}</div>
+                            `;
+                            
+                            col.appendChild(box);
+                        });
+                    }
+                    grid.appendChild(col);
+                });
+            } catch (e) {
+                grid.innerHTML = `<div style="grid-column: span 12; text-align: center; padding: 3rem; color: var(--color-pink);">Failed to fetch MITRE ATT&CK Matrix.</div>`;
+            }
+        }
+
+        // Fetch ML Models status
+        async function loadModelStatus() {
+            const grid = document.getElementById('ml-models-grid');
+            grid.innerHTML = `
+                <div style="grid-column: span 3; text-align: center; padding: 3rem; color: var(--text-muted);">
+                    <div class="spinner" style="margin: 0 auto 1rem auto;"></div> Loading neural weights status...
+                </div>
+            `;
+
+            try {
+                const response = await fetch(`${API_BASE}/detection/status`);
+                if (!response.ok) return;
+                const models = await response.json();
+
+                grid.innerHTML = "";
+
+                // Model name prettifiers
+                const modelTitles = {
+                    'autoencoder': 'PyTorch Deep Autoencoder',
+                    'isolation_forest': 'Isolation Forest Anomaly Engine',
+                    'xgboost': 'XGBoost Classification Classifier'
+                };
+
+                const modelDescs = {
+                    'autoencoder': 'Detects off-hours insider data leakage anomalies inside host activity streams (CERT dataset)',
+                    'isolation_forest': 'Identifies unsupervised traffic spikes and volumetric flow anomalies (CICIDS2017)',
+                    'xgboost': 'Performs supervised classification mapping inputs across 7 distinct attack categories'
+                };
+
+                models.forEach(model => {
+                    const card = document.createElement('div');
+                    card.className = 'model-card glass-panel';
+                    
+                    const title = modelTitles[model.model_name] || model.model_name;
+                    const desc = modelDescs[model.model_name] || "Security classifier";
+                    
+                    // Format metrics
+                    let metricsHtml = "";
+                    if (model.metrics) {
+                        metricsHtml = `<div class="model-metrics">
+                            <span class="metric-title">Performance Metrics</span>
+                            <div class="metric-bars">`;
+                        
+                        for (const [k, v] of Object.entries(model.metrics)) {
+                            // Format to percentage or float
+                            const isLoss = k.toLowerCase().includes('loss');
+                            const percentage = isLoss ? (100 - (v * 100)) : (v * 100);
+                            const valStr = isLoss ? v.toFixed(4) : `${(v * 100).toFixed(1)}%`;
+                            
+                            metricsHtml += `
+                                <div class="metric-progress-container">
+                                    <span class="metric-label">${k.replace('_', ' ')}</span>
+                                    <div class="progress-bar-wrapper">
+                                        <div class="progress-bar-fill" style="width: ${Math.max(5, Math.min(100, percentage))}%; background: ${isLoss ? 'var(--color-pink)' : 'var(--color-green)'}"></div>
+                                    </div>
+                                    <span class="metric-value-num">${valStr}</span>
+                                </div>
+                            `;
+                        }
+                        metricsHtml += `</div></div>`;
+                    }
+
+                    card.innerHTML = `
+                        <div class="model-card-header">
+                            <h3 class="model-name">${title}</h3>
+                            <span class="badge ${model.status === 'success' ? 'badge-low' : 'badge-ready'}">${model.status === 'success' ? 'Ready' : 'Untrained'}</span>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4;">${desc}</p>
+                        
+                        <div class="model-meta">
+                            <div class="model-meta-row">
+                                <span>Last Retrained</span>
+                                <strong>${new Date(model.last_trained_at).toLocaleString()}</strong>
+                            </div>
+                            <div class="model-meta-row">
+                                <span>Engine State</span>
+                                <strong>${model.status === 'success' ? 'Operational' : 'Needs Retraining'}</strong>
+                            </div>
+                        </div>
+
+                        ${metricsHtml}
+                    `;
+                    grid.appendChild(card);
+                });
+            } catch (e) {
+                grid.innerHTML = `<div style="grid-column: span 3; text-align: center; padding: 3rem; color: var(--color-pink);">Failed to query detection status.</div>`;
+            }
+        }
+
+        // Trigger ML training
+        async function triggerModelRetraining() {
+            const loader = document.getElementById('global-loader');
+            loader.classList.add('active');
+
+            try {
+                const response = await fetch(`${API_BASE}/detection/train`, {
+                    method: 'POST'
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    alert('Machine learning model retraining completed successfully across all classifiers.');
+                    loadModelStatus();
+                    loadKpis();
+                } else {
+                    alert('Neural training session failed. Check console standard error stream.');
+                }
+            } catch (e) {
+                alert('Connection to training endpoint timed out.');
+            } finally {
+                loader.classList.remove('active');
+            }
+        }
+
+        // Log Ingestion Tab Switching
+        function switchIngestTab(tab) {
+            const hostBtn = document.getElementById('tab-btn-host');
+            const netBtn = document.getElementById('tab-btn-network');
+            const rawtextBtn = document.getElementById('tab-btn-rawtext');
+            const hostForm = document.getElementById('ingest-host-form');
+            const netForm = document.getElementById('ingest-network-form');
+            const rawtextForm = document.getElementById('ingest-rawtext-form');
+            
+            hostBtn.classList.remove('active');
+            netBtn.classList.remove('active');
+            rawtextBtn.classList.remove('active');
+            hostForm.style.display = 'none';
+            netForm.style.display = 'none';
+            rawtextForm.style.display = 'none';
+
+            if (tab === 'host') {
+                hostBtn.classList.add('active');
+                hostForm.style.display = 'block';
+            } else if (tab === 'network') {
+                netBtn.classList.add('active');
+                netForm.style.display = 'block';
+            } else {
+                rawtextBtn.classList.add('active');
+                rawtextForm.style.display = 'block';
+            }
+            
+            // Clear results
+            document.getElementById('ingest-empty-results').style.display = 'flex';
+            document.getElementById('ingest-results-card').style.display = 'none';
+            document.getElementById('ingest-loader').style.display = 'none';
+        }
+
+        // Toggle form fields based on host event type selection
+        function toggleHostFormFields() {
+            const etype = document.getElementById('ingest-host-type').value;
+            const webFields = document.getElementById('host-web-fields');
+            const usbFields = document.getElementById('host-usb-fields');
+            const fileFields = document.getElementById('host-file-fields');
+            const emailFields = document.getElementById('host-email-fields');
+            
+            webFields.style.display = etype === 'web' ? 'block' : 'none';
+            usbFields.style.display = etype === 'usb' ? 'block' : 'none';
+            fileFields.style.display = etype === 'file' ? 'block' : 'none';
+            emailFields.style.display = etype === 'email' ? 'block' : 'none';
+            
+            // Update default details json payload to look realistic
+            const detailsArea = document.getElementById('ingest-host-details');
+            if (etype === 'web') {
+                detailsArea.value = `{"action": "upload", "size_bytes": 52428800}`;
+            } else if (etype === 'usb') {
+                detailsArea.value = `{"device_name": "SanDisk Extreme", "files_copied": 12}`;
+            } else if (etype === 'logon') {
+                detailsArea.value = `{"auth_method": "password", "ip_address": "10.0.4.15"}`;
+            } else if (etype === 'file') {
+                detailsArea.value = `{"operation": "modify", "process": "explorer.exe"}`;
+            } else if (etype === 'email') {
+                detailsArea.value = `{"recipient_domain": "gmail.com", "has_attachments": true}`;
+            }
+        }
+
+        // Add item to local ingestion history list
+        let localIngestHistory = [];
+        function addToIngestHistory(type, logId, riskScore, isThreat) {
+            localIngestHistory.unshift({ type, logId, riskScore, isThreat, time: new Date() });
+            
+            const list = document.getElementById('ingest-history-list');
+            list.innerHTML = "";
+            
+            localIngestHistory.forEach(item => {
+                const row = document.createElement('div');
+                row.style.background = 'rgba(255,255,255,0.02)';
+                row.style.border = '1px solid rgba(255,255,255,0.04)';
+                row.style.borderRadius = '6px';
+                row.style.padding = '0.5rem 0.75rem';
+                row.style.fontSize = '0.8rem';
+                row.style.display = 'flex';
+                row.style.justifyContent = 'space-between';
+                row.style.alignItems = 'center';
+                row.style.margin = '0.2rem 0';
+                
+                const badgeClass = item.isThreat ? 'badge-critical' : 'badge-low';
+                const verdictText = item.isThreat ? 'Threat' : 'Benign';
+                
+                row.innerHTML = `
+                    <div>
+                        <strong style="text-transform: capitalize;">${item.type} Log #${item.logId}</strong>
+                        <div style="font-size: 0.7rem; color: var(--text-muted);">${item.time.toLocaleTimeString()}</div>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <span class="badge ${badgeClass}">${verdictText}</span>
+                        <span style="font-family: var(--font-code); font-weight: 600;">${item.riskScore.toFixed(1)}%</span>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        // Submit Host log form
+        async function submitHostLog(event) {
+            event.preventDefault();
+            
+            const empId = document.getElementById('ingest-host-emp').value;
+            const devId = document.getElementById('ingest-host-dev').value;
+            const etype = document.getElementById('ingest-host-type').value;
+            const timeVal = document.getElementById('ingest-host-time').value;
+            
+            const webUrl = etype === 'web' ? document.getElementById('ingest-host-url').value : null;
+            const usbSerial = etype === 'usb' ? document.getElementById('ingest-host-usb').value : null;
+            const filePath = etype === 'file' ? document.getElementById('ingest-host-filepath').value : null;
+            const fileSize = etype === 'file' ? parseInt(document.getElementById('ingest-host-filesize').value) || null : null;
+            
+            const emailTo = etype === 'email' ? document.getElementById('ingest-host-email-to').value : null;
+            const emailSubject = etype === 'email' ? document.getElementById('ingest-host-email-subj').value : null;
+            const emailAttachments = etype === 'email' ? document.getElementById('ingest-host-email-attach').value : null;
+            
+            let detailsObj = null;
+            try {
+                detailsObj = JSON.parse(document.getElementById('ingest-host-details').value);
+            } catch (e) {
+                alert('Invalid JSON in details field. Using default/empty.');
+                detailsObj = {};
+            }
+
+            const payload = [{
+                timestamp: timeVal ? new Date(timeVal).toISOString() : new Date().toISOString(),
+                employee_id: empId,
+                device_id: devId,
+                event_type: etype,
+                file_path: filePath,
+                file_size: fileSize,
+                usb_serial: usbSerial,
+                web_url: webUrl,
+                email_to: emailTo,
+                email_subject: emailSubject,
+                email_attachments: emailAttachments,
+                details: detailsObj
+            }];
+
+            showIngestLoader(true);
+
+            try {
+                const response = await fetch(`${API_BASE}/logs/host`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const evalResult = data.evaluations[0];
+                    showIngestEvaluationResult("host", evalResult);
+                } else {
+                    const err = await response.json();
+                    alert(`Ingestion failed: ${err.detail || 'Unknown error'}`);
+                }
+            } catch (e) {
+                alert('Connection to server failed.');
+            } finally {
+                showIngestLoader(false);
+            }
+        }
+
+        // Submit Network log form
+        async function submitNetworkLog(event) {
+            event.preventDefault();
+
+            const sip = document.getElementById('ingest-net-sip').value;
+            const sport = parseInt(document.getElementById('ingest-net-sport').value);
+            const dip = document.getElementById('ingest-net-dip').value;
+            const dport = parseInt(document.getElementById('ingest-net-dport').value);
+            const proto = document.getElementById('ingest-net-proto').value;
+            const timeVal = document.getElementById('ingest-net-time').value;
+            const duration = parseInt(document.getElementById('ingest-net-duration').value);
+            const fwdPkts = parseInt(document.getElementById('ingest-net-fwd-pkts').value);
+            const bytesS = parseFloat(document.getElementById('ingest-net-bytes-s').value);
+            const pktsS = parseFloat(document.getElementById('ingest-net-pkts-s').value);
+
+            const payload = [{
+                timestamp: timeVal ? new Date(timeVal).toISOString() : new Date().toISOString(),
+                source_ip: sip,
+                source_port: sport,
+                destination_ip: dip,
+                destination_port: dport,
+                protocol: proto,
+                flow_duration: duration,
+                total_fwd_packets: fwdPkts,
+                total_bwd_packets: 0,
+                total_length_fwd_packets: fwdPkts * 64,
+                total_length_bwd_packets: 0,
+                fwd_packet_length_max: 64,
+                fwd_packet_length_min: 64,
+                fwd_packet_length_mean: 64,
+                bwd_packet_length_max: 0,
+                bwd_packet_length_min: 0,
+                bwd_packet_length_mean: 0,
+                flow_bytes_s: bytesS,
+                flow_packets_s: pktsS,
+                label: 'BENIGN'
+            }];
+
+            showIngestLoader(true);
+
+            try {
+                const response = await fetch(`${API_BASE}/logs/network`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const evalResult = data.evaluations[0];
+                    showIngestEvaluationResult("network", evalResult);
+                } else {
+                    const err = await response.json();
+                    alert(`Ingestion failed: ${err.detail || 'Unknown error'}`);
+                }
+            } catch (e) {
+                alert('Connection to server failed.');
+            } finally {
+                showIngestLoader(false);
+            }
+        }
+
+        // Show/hide loader in ingestion view
+        function showIngestLoader(show) {
+            const empty = document.getElementById('ingest-empty-results');
+            const loader = document.getElementById('ingest-loader');
+            const card = document.getElementById('ingest-results-card');
+            
+            if (show) {
+                empty.style.display = 'none';
+                card.style.display = 'none';
+                loader.style.display = 'flex';
+            } else {
+                loader.style.display = 'none';
+            }
+        }
+
+        // Show Evaluation Result
+        function showIngestEvaluationResult(type, evalResult) {
+            const card = document.getElementById('ingest-results-card');
+            card.style.display = 'block';
+
+            const riskVal = evalResult.risk_score;
+            const isThreat = evalResult.is_threat;
+            const classification = evalResult.classification || "BENIGN";
+            const logId = evalResult.log_id;
+            const alertId = evalResult.alert_id;
+
+            // Update history
+            addToIngestHistory(type, logId, riskVal, isThreat);
+
+            // Verdict UI
+            const verdict = document.getElementById('eval-verdict');
+            const riskValEl = document.getElementById('eval-risk-val');
+            const riskBar = document.getElementById('eval-risk-bar');
+            
+            riskValEl.innerText = `${riskVal.toFixed(1)}%`;
+            riskBar.style.width = `${riskVal}%`;
+
+            if (isThreat) {
+                verdict.className = "eval-verdict threat";
+                verdict.innerHTML = `<i data-lucide="alert-octagon"></i> <span>THREAT DETECTED</span>`;
+                riskBar.style.background = "var(--color-pink)";
+                document.getElementById('eval-meta-verdict').innerText = "Malicious";
+                document.getElementById('eval-meta-verdict').style.color = "var(--color-pink)";
+            } else {
+                verdict.className = "eval-verdict benign";
+                verdict.innerHTML = `<i data-lucide="check-circle"></i> <span>NORMAL / BENIGN</span>`;
+                riskBar.style.background = "var(--color-green)";
+                document.getElementById('eval-meta-verdict').innerText = "Safe";
+                document.getElementById('eval-meta-verdict').style.color = "var(--color-green)";
+            }
+
+            document.getElementById('eval-meta-class').innerText = classification;
+            document.getElementById('eval-meta-logid').innerText = `#${logId}`;
+            document.getElementById('eval-meta-alertid').innerText = alertId ? `#${alertId}` : 'N/A';
+
+            // Actions buttons
+            const actionContainer = document.getElementById('eval-action-btn-container');
+            actionContainer.innerHTML = "";
+            if (alertId) {
+                actionContainer.innerHTML = `
+                    <button class="btn" style="width: 100%;" onclick="viewCreatedAlert(${alertId})">
+                        <i data-lucide="search"></i> View Threat in Triage Workspace
+                    </button>
+                `;
+            } else {
+                actionContainer.innerHTML = `
+                    <button class="btn btn-outline" style="width: 100%;" onclick="switchPage('alerts')">
+                        <i data-lucide="list"></i> View Alert Triage Queue
+                    </button>
+                `;
+            }
+
+            lucide.createIcons();
+        }
+
+        // View newly created alert and switch page
+        function viewCreatedAlert(alertId) {
+            // First refresh alerts queue to ensure the new alert is fetched
+            loadAlerts(false).then(() => {
+                switchPage('alerts');
+                selectAlert(alertId);
+            });
+        }
+
+        // Parse Raw Text Log (Key-Value Format)
+        function parseRawTextLog(text) {
+            const lines = text.split('\n');
+            const result = {};
+            lines.forEach(line => {
+                const trimmed = line.trim();
+                if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('//')) return;
+                
+                // Split by first '='
+                const index = trimmed.indexOf('=');
+                if (index === -1) return;
+                
+                const key = trimmed.substring(0, index).trim();
+                let val = trimmed.substring(index + 1).trim();
+                
+                // Strip surrounding quotes
+                if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+                    val = val.substring(1, val.length - 1);
+                }
+                
+                // Convert types
+                if (val.toLowerCase() === 'true') {
+                    result[key] = true;
+                } else if (val.toLowerCase() === 'false') {
+                    result[key] = false;
+                } else if (!isNaN(val) && val !== '') {
+                    result[key] = Number(val);
+                } else {
+                    result[key] = val;
+                }
+            });
+            return result;
+        }
+
+        // Build Ingestion Payload from Parsed Key-Value Pairs
+        function buildIngestPayloadFromParsed(parsed) {
+            // Detect type
+            let logType = "host"; // default fallback
+            
+            // If it has network markers
+            const hasNetIp = parsed.source_ip || parsed.destination_ip || parsed.src_ip || parsed.dst_ip;
+            const hasNetPort = parsed.source_port || parsed.destination_port || parsed.src_port || parsed.dst_port;
+            if (hasNetIp && hasNetPort) {
+                logType = "network";
+            }
+            
+            const timestamp = parsed.timestamp ? new Date(parsed.timestamp).toISOString() : new Date().toISOString();
+            
+            if (logType === "network") {
+                return {
+                    type: "network",
+                    payload: [{
+                        timestamp: timestamp,
+                        source_ip: parsed.source_ip || parsed.src_ip || "127.0.0.1",
+                        source_port: parseInt(parsed.source_port || parsed.src_port) || 0,
+                        destination_ip: parsed.destination_ip || parsed.dst_ip || "127.0.0.1",
+                        destination_port: parseInt(parsed.destination_port || parsed.dst_port) || 0,
+                        protocol: parsed.protocol || parsed.proto || "TCP",
+                        flow_duration: parseInt(parsed.flow_duration || parsed.duration) || 100,
+                        total_fwd_packets: parseInt(parsed.total_fwd_packets || parsed.fwd_pkts) || 10,
+                        total_bwd_packets: parseInt(parsed.total_bwd_packets || parsed.bwd_pkts) || 0,
+                        total_length_fwd_packets: parseFloat(parsed.total_length_fwd_packets) || 640.0,
+                        total_length_bwd_packets: parseFloat(parsed.total_length_bwd_packets) || 0.0,
+                        fwd_packet_length_max: parseFloat(parsed.fwd_packet_length_max) || 64.0,
+                        fwd_packet_length_min: parseFloat(parsed.fwd_packet_length_min) || 64.0,
+                        fwd_packet_length_mean: parseFloat(parsed.fwd_packet_length_mean) || 64.0,
+                        bwd_packet_length_max: parseFloat(parsed.bwd_packet_length_max) || 0.0,
+                        bwd_packet_length_min: parseFloat(parsed.bwd_packet_length_min) || 0.0,
+                        bwd_packet_length_mean: parseFloat(parsed.bwd_packet_length_mean) || 0.0,
+                        flow_bytes_s: parseFloat(parsed.flow_bytes_s || parsed.bytes_s) || 1000.0,
+                        flow_packets_s: parseFloat(parsed.flow_packets_s || parsed.pkts_s) || 10.0,
+                        label: parsed.label || "BENIGN",
+                        additional_properties: parsed
+                    }]
+                };
+            } else {
+                // Host event
+                // Extract fields
+                const employeeId = parsed.employee_id || parsed.target_user || parsed.user || "EMP0001";
+                const deviceId = parsed.device_id || parsed.host || parsed.device || "PC-0001";
+                
+                // Deduce event type
+                let eventType = parsed.event_type || "logon";
+                if (parsed.web_url || parsed.url) {
+                    eventType = "web";
+                } else if (parsed.usb_serial || parsed.usb) {
+                    eventType = "usb";
+                } else if (parsed.file_path || parsed.filepath) {
+                    eventType = "file";
+                } else if (parsed.email_to || parsed.email) {
+                    eventType = "email";
+                }
+                
+                return {
+                    type: "host",
+                    payload: [{
+                        timestamp: timestamp,
+                        employee_id: employeeId,
+                        device_id: deviceId,
+                        event_type: eventType,
+                        file_path: parsed.file_path || parsed.filepath || null,
+                        file_size: parseInt(parsed.file_size || parsed.filesize) || null,
+                        usb_serial: parsed.usb_serial || parsed.usb || null,
+                        web_url: parsed.web_url || parsed.url || null,
+                        email_to: parsed.email_to || parsed.email || null,
+                        email_cc: parsed.email_cc || null,
+                        email_bcc: parsed.email_bcc || null,
+                        email_subject: parsed.email_subject || parsed.subject || null,
+                        email_size: parseInt(parsed.email_size || parsed.size) || null,
+                        email_attachments: parsed.email_attachments || parsed.attachments || null,
+                        details: parsed
+                    }]
+                };
+            }
+        }
+
+        // Submit Raw Text Log Form
+        async function submitRawTextLog(event) {
+            event.preventDefault();
+            
+            const rawText = document.getElementById('ingest-rawtext-payload').value;
+            const parsed = parseRawTextLog(rawText);
+            const { type, payload } = buildIngestPayloadFromParsed(parsed);
+            
+            showIngestLoader(true);
+
+            try {
+                const response = await fetch(`${API_BASE}/logs/${type}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const evalResult = data.evaluations[0];
+                    showIngestEvaluationResult(type, evalResult);
+                } else {
+                    const err = await response.json();
+                    alert(`Ingestion failed: ${err.detail || 'Unknown error'}`);
+                }
+            } catch (e) {
+                alert('Connection to server failed.');
+            } finally {
+                showIngestLoader(false);
+            }
+        }
+    </script>
+</body>
+</html>
